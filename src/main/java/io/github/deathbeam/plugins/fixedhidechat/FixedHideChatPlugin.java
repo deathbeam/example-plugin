@@ -140,6 +140,10 @@ public class FixedHideChatPlugin extends Plugin implements KeyListener
 		final Widget bankWidget = client.getWidget(ComponentID.BANK_CONTAINER);
 		if (bankWidget != null && !bankWidget.isSelfHidden())
 		{
+			if (config.bankAuto() && !hideChatPrevious)
+			{
+				hideChat = true;
+			}
 			// call [clientscript,bankmain_init] because otherwise the tag tabs don't extend properly
 			// but don't call it every frame because then performance tanks
 			// Causes a very slight flicker of the tag tab above the swap button sadly when opening the bag without the chat hidden
@@ -151,6 +155,11 @@ public class FixedHideChatPlugin extends Plugin implements KeyListener
 					.run();
 			}
 			changeWidgetXY(bankWidget, BANK_X);
+		}
+
+		if ((bankWidget == null || bankWidget.isSelfHidden()) && config.bankAuto())
+		{
+			hideChat = false;
 		}
 
 		// The seed vault container sometimes moves offscreen on resize and quick inputs, workaround
@@ -221,6 +230,7 @@ public class FixedHideChatPlugin extends Plugin implements KeyListener
 
 		hideChatPrevious = hideChat;
 	}
+
 
 	@Subscribe
 	public void onMenuOptionClicked(final MenuOptionClicked event)
