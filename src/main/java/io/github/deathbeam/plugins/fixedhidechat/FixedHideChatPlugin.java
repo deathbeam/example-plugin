@@ -58,6 +58,7 @@ public class FixedHideChatPlugin extends Plugin implements KeyListener
 	private int lastMenu = 0;
 	private boolean hideChat = true;
 	private boolean hideChatPrevious = hideChat;
+	private boolean consumeTyped = false;
 	private boolean fixedHideChatBorderSpritesLoaded;
 	private SpritePixels lastWindowFrameLeftSprite;
 	private SpritePixels lastSidePanelLeftUpperSprite;
@@ -90,19 +91,48 @@ public class FixedHideChatPlugin extends Plugin implements KeyListener
 	@Override
 	public void keyTyped(KeyEvent e)
 	{
-		keyReleased(e);
+		// Don't type the hotkey's character into the chat
+		if (consumeTyped)
+		{
+			e.consume();
+		}
 	}
 
 	@Override
 	public void keyPressed(KeyEvent e)
 	{
-		keyReleased(e);
+		consumeTyped = false;
+
+		if (client.isResized())
+		{
+			return;
+		}
+
+		// Consume the press so the game doesn't also act on a bound key.
+		// The actual toggle/hide happens on release, because some keys
+		// (e.g. numpad *) may only emit a release event.
+		if (config.toggleChatHotkey().matches(e) || (config.hideChatHotkey().matches(e) && !hideChat))
+		{
+			// A modifier on its own types nothing, so don't block typing while it's held
+			consumeTyped = Keybind.getModifierForKeyCode(e.getKeyCode()) == null;
+			e.consume();
+		}
 	}
 
 	@Override
 	public void keyReleased(KeyEvent e)
 	{
-		if (!client.isResized() && config.hideChatHotkey().matches(e) && !hideChat)
+		if (client.isResized())
+		{
+			return;
+		}
+
+		if (config.toggleChatHotkey().matches(e))
+		{
+			hideChat = !hideChat;
+			e.consume();
+		}
+		else if (config.hideChatHotkey().matches(e) && !hideChat)
 		{
 			hideChat = true;
 			e.consume();
